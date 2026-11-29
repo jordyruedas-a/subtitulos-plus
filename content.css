@@ -1,0 +1,36 @@
+/* Línea en español: va dentro de la misma caja del subtítulo original, en un renglón aparte.
+   Hereda fuente, fondo y contorno del reproductor; solo cambia color y tamaño. */
+.subes-linea {
+  display: block !important;
+  color: var(--subes-color, #ffd84d) !important;
+  font-size: calc(1em * var(--subes-tam, 0.9)) !important;
+  line-height: 1.25 !important;
+  margin-top: 0.12em !important;
+  white-space: pre-line !important;
+  text-align: inherit;
+  pointer-events: none;
+}
+.subes-linea[hidden] { display: none !important; }
+
+/* Capa propia para subtítulos nativos en Firefox (donde ::cue(.clase) no aplica color). */
+.subes-capa {
+  position: fixed !important; z-index: 2147483000 !important; pointer-events: none !important;
+  display: flex !important; flex-direction: column; justify-content: flex-end; align-items: center;
+  margin: 0 !important; padding: 0 0 7% !important; box-sizing: border-box !important; background: none !important;
+}
+.subes-capa[hidden] { display: none !important; }
+.subes-capa-txt { display: flex; flex-direction: column; align-items: center; gap: .25em; max-width: 92%; }
+.subes-capa-frase {
+  display: flex; flex-direction: column; align-items: center; text-align: center;
+  /* Igual que miruro: letra gruesa con contorno negro, sin caja (más fácil de leer que la del reproductor). */
+  font: 700 var(--subes-base, 20px)/1.22 "Segoe UI", "Helvetica Neue", Arial, "Noto Sans", Roboto, sans-serif;
+  letter-spacing: .005em;
+  text-shadow:
+    -1.5px -1.5px 0 #000, 1.5px -1.5px 0 #000, -1.5px 1.5px 0 #000, 1.5px 1.5px 0 #000,
+    0 -1.5px 0 #000, 0 1.5px 0 #000, -1.5px 0 0 #000, 1.5px 0 0 #000, 0 2px 6px rgba(0, 0, 0, .7);
+}
+.subes-capa-en { color: #fff; white-space: pre-line; }
+.subes-capa-es {
+  color: var(--subes-color, #ffd84d); white-space: pre-line;
+  font-size: calc(1em * var(--subes-tam, 0.9)); margin-top: .1em;
+}
