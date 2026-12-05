@@ -114,3 +114,5 @@ input[type=range]::-moz-range-thumb { width: 16px; height: 16px; border-radius: 
 .pie b { color: var(--texto); font-weight: 600; }
 
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+
+.segmentos.tres { grid-template-columns: 1fr 1fr 1fr; }

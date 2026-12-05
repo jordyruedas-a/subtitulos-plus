@@ -34,3 +34,19 @@
   color: var(--subes-color, #ffd84d); white-space: pre-line;
   font-size: calc(1em * var(--subes-tam, 0.9)); margin-top: .1em;
 }
+
+/* Español de un subtítulo QUEMADO en la imagen: va justo encima del subtítulo original. */
+.subes-quemado {
+  position: fixed !important; z-index: 2147483000 !important; pointer-events: none !important;
+  display: flex !important; justify-content: center; margin: 0 !important; padding: 0 !important;
+  box-sizing: border-box !important; background: none !important;
+}
+.subes-quemado[hidden] { display: none !important; }
+.subes-quemado > span {
+  max-width: 92%; text-align: center; white-space: pre-line;
+  color: var(--subes-color, #ffd84d);
+  font: 700 calc(var(--subes-base, 20px) * var(--subes-tam, 0.9))/1.22 "Segoe UI", "Helvetica Neue", Arial, "Noto Sans", Roboto, sans-serif;
+  text-shadow:
+    -1.5px -1.5px 0 #000, 1.5px -1.5px 0 #000, -1.5px 1.5px 0 #000, 1.5px 1.5px 0 #000,
+    0 -1.5px 0 #000, 0 1.5px 0 #000, -1.5px 0 0 #000, 1.5px 0 0 #000, 0 2px 6px rgba(0, 0, 0, .7);
+}

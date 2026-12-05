@@ -3,7 +3,7 @@
 </p>
 
 <p align="center">
-  <img alt="Versión" src="https://img.shields.io/badge/versión-1.2.0-ffcf40">
+  <img alt="Versión" src="https://img.shields.io/badge/versión-1.3.0-ffcf40">
   <img alt="Manifest V3" src="https://img.shields.io/badge/Manifest-V3-1c1c1f">
   <img alt="Chrome" src="https://img.shields.io/badge/Chrome%20·%20Edge%20·%20Brave-compatible-34a853">
   <img alt="Firefox" src="https://img.shields.io/badge/Firefox%20140%2B%20·%20Android%20142%2B-compatible-ff7139">
@@ -24,13 +24,14 @@ Funciona con anime, doramas y series en cualquier página que tenga subtítulos,
 | | |
 |---|---|
 | 🈯 **Español debajo del original** | Lees el original y el español al mismo tiempo, dentro del mismo subtítulo. |
-| 🇫🇷 **Inglés o francés** | Detecta el idioma de los subtítulos: traduce del inglés, del francés (por ejemplo anime VOSTFR) o de otro idioma, siempre que el reproductor entregue los subtítulos como texto (no quemados en la imagen). |
+| 🇫🇷 **Inglés o francés** | Detecta el idioma de los subtítulos: traduce del inglés, del francés (por ejemplo anime VOSTFR) o de otro idioma. |
+| 🔎 **Subtítulos quemados (anime-sama, voiranime)** | Si el subtítulo viene dibujado dentro del video, lo lee con OCR (Tesseract, en tu equipo), lo traduce y pone el español justo encima. |
 | ⚡ **Episodio traducido por adelantado** | Lee todas las frases del episodio y las traduce en lotes; el español aparece sin esperar. |
 | 🇲🇽 **Traducción que suena natural** | Corrige lo que el traductor automático deja raro en subtítulos (ver abajo). |
 | 🎞️ **Pista en español del video** | Si el reproductor trae subtítulos en español, puedes usarlos en vez de traducir. |
 | 🎨 **Color y tamaño** | 6 colores o uno propio, tamaño del 60 % al 130 %, con vista previa. |
 | 🔤 **Letra legible** | En subtítulos nativos del `<video>` dibuja inglés y español con letra gruesa y contorno, como los reproductores de anime. |
-| 📱 **Teléfono** | El menú se adapta a Firefox para Android. |
+| 📱 **Teléfono** | El menú se adapta a Firefox para Android. (La lectura de subtítulos quemados es solo para PC: Firefox para Android no deja leer la imagen del video.) |
 
 ### Traducción corregida
 
@@ -71,6 +72,7 @@ Usa el traductor gratuito de Google y después corrige lo típico de los subtít
 
 Vidstack, Video.js, JW Player, Plyr, ArtPlayer, DPlayer, Shaka y los subtítulos nativos del `<video>`.
 Probada en sitios de anime con Vidstack dentro de un iframe y en sitios de doramas con subtítulos nativos.
+Subtítulos quemados en la imagen: probada en anime-sama con los reproductores Vidmoly y Uqload (1080p, 480p y 360p).
 Al apagar la extensión todo vuelve a como estaba.
 
 ## Instalar
@@ -95,6 +97,9 @@ Descarga la última versión en **[Releases](../../releases/latest)**.
 1. Abre el episodio y activa los subtítulos del reproductor (botón CC), en inglés o en francés.
 2. El español aparece solo, debajo.
 3. En el botón de la extensión: encender o apagar, elegir **Traducir** o **Pista del video**, tamaño y color.
+4. **Subtítulos quemados**: *Automático* (anime-sama, voiranime y sitios parecidos), *Siempre* (cualquier video sin
+   subtítulos de texto) o *No*; e idioma del subtítulo dibujado (*Francés* o *Inglés*). La primera vez descarga el
+   diccionario del idioma (unos MB) y tarda unos segundos en empezar.
 
 ## Cómo funciona
 
@@ -103,6 +108,8 @@ página / iframe ──► main.js (página)      lee las pistas de Vidstack y m
                 └─► content.js (extensión) encuentra el subtítulo en pantalla y escribe el español
                        └─ background.js    traduce en lotes con caché  ──►  translate.googleapis.com
                             └─ arreglos.js corrige la traducción (ustedes, nombres, signos, expresiones)
+                └─► quemados.js            subtítulo dibujado en el video: franja de abajo en blanco y negro
+                       └─ ocr.js           Tesseract.js (fondo en Firefox, offscreen.html en Chrome)
 ```
 
 - El reproductor suele estar dentro de un iframe de otro dominio: los scripts corren en todos los frames.
@@ -111,11 +118,15 @@ página / iframe ──► main.js (página)      lee las pistas de Vidstack y m
 - En subtítulos nativos, Firefox no permite colorear parte de una frase (`::cue(.clase)`): la extensión oculta las
   frases nativas y las dibuja en una capa encima del video, con tu color y tamaño. Si el propio `<video>` entra en
   pantalla completa, vuelve a la forma nativa.
+- Subtítulos quemados: unas 3 veces por segundo se mira la franja de abajo del video. Solo cuentan las manchas blancas
+  rodeadas de contorno negro (nubes, paredes o ropa clara no lo tienen), y se descarta el fondo que se ve por el hueco
+  de letras como "o". Cuando el subtítulo cambia y se queda quieto, esa franja en blanco y negro se lee con OCR.
 
 ## Privacidad
 
 En el modo **Traducir** se envía al traductor de Google **solo el texto de los subtítulos**. Nada más: ni la página,
-ni la dirección, ni datos tuyos. En el modo **Pista del video** no se envía nada.
+ni la dirección, ni datos tuyos. En el modo **Pista del video** no se envía nada. Los subtítulos quemados se leen
+dentro de tu navegador: la imagen del video no sale de tu equipo (solo el texto leído va al traductor).
 
 ## Pruebas
 
@@ -128,7 +139,13 @@ npm run prueba:kisskh      # subtítulos nativos del <video>
 npm run prueba:firefox     # Firefox (Selenium)
 npm run prueba:ambos       # misma página local en Chromium y Firefox: oración partida + francés
 npm run prueba:frances     # francés -> español con el código real (Node)
+npm run prueba:anime-sama  # anime-sama real en Chromium (subtítulos quemados); argumentos: [lector 0-2] [segundo]
+npm run prueba:anime-sama-firefox  # lo mismo en Firefox
+npm run prueba:ocr -- cuadros_x    # banco: lee los cuadros .jpg de pruebas/cuadros_x con el mismo código
 ```
+
+Los cuadros del banco de OCR no se publican (son de episodios con derechos): se sacan con ffmpeg, por ejemplo
+`ffmpeg -ss 150 -t 90 -i <video> -vf fps=1 pruebas/cuadros_x/c_%03d.jpg`.
 
 `pruebas/volcar.js` y `pruebas/traducir_todo.js` sacan todas las frases de un episodio y las traducen con el código
 real, para revisar la calidad. La demostración se graba con `node pruebas/demo/grabar.js` (video y subtítulos propios).
@@ -142,7 +159,9 @@ Con un Chromium propio: `CHROMIUM=/ruta/a/chrome npm run prueba`.
 | `main.js` | Corre en la página: pistas de Vidstack y pista en español del video. |
 | `content.js` / `content.css` | Encuentra el subtítulo y escribe el español; capa propia para subtítulos nativos. |
 | `background.js` | Traducción en lotes con caché. |
-| `arreglos.js` | Correcciones de la traducción. |
+| `arreglos.js` | Correcciones de la traducción (también modismos en francés). |
+| `quemados.js` | Subtítulos quemados: detecta el texto en el video y pinta el español. |
+| `ocr.js` / `offscreen.html` / `offscreen.js` / `lib/` | Lector OCR (Tesseract.js 7, Apache 2.0). |
 | `popup.html` / `popup.css` / `popup.js` | Menú de ajustes. |
 | `pruebas/` | Pruebas automáticas y grabación de la demostración. |
 

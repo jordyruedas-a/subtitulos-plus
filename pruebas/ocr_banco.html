@@ -1,0 +1,21 @@
+<!DOCTYPE html><meta charset="utf-8"><title>banco OCR</title>
+<script>
+  // Imita lo mínimo de la API de extensiones para cargar quemados.js y ocr.js fuera de la extensión.
+  window.chrome = { runtime: { getURL: p => location.origin + '/' + p, sendMessage() {}, lastError: null }, storage: { sync: { get() {} }, onChanged: { addListener() {} } } };
+</script>
+<script src="/arreglos.js"></script>
+<script src="/lib/tesseract.min.js"></script>
+<script src="/ocr.js"></script>
+<script src="/quemados.js"></script>
+<script>
+  async function probar(src) {
+    const img = new Image(); img.src = src; await img.decode();
+    img.videoWidth = img.naturalWidth; img.videoHeight = img.naturalHeight;
+    const P = window.__subesQuemadosPrueba;
+    const an = P.analizar(img);
+    if (!an || !an.hay) return { hay: false };
+    const png = P.imagenPara(an);
+    const r = await SubesOCR.leer(png, 'fra');
+    return { hay: true, crudo: r.texto, final: P.limpiarOcr(r), png };
+  }
+</script>
