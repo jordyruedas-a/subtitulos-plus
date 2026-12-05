@@ -3,7 +3,7 @@
 </p>
 
 <p align="center">
-  <img alt="Versión" src="https://img.shields.io/badge/versión-1.1.2-ffcf40">
+  <img alt="Versión" src="https://img.shields.io/badge/versión-1.2.0-ffcf40">
   <img alt="Manifest V3" src="https://img.shields.io/badge/Manifest-V3-1c1c1f">
   <img alt="Chrome" src="https://img.shields.io/badge/Chrome%20·%20Edge%20·%20Brave-compatible-34a853">
   <img alt="Firefox" src="https://img.shields.io/badge/Firefox%20140%2B%20·%20Android%20142%2B-compatible-ff7139">
@@ -23,7 +23,8 @@ Funciona con anime, doramas y series en cualquier página que tenga subtítulos,
 
 | | |
 |---|---|
-| 🈯 **Español debajo del original** | Lees el inglés y el español al mismo tiempo, dentro del mismo subtítulo. |
+| 🈯 **Español debajo del original** | Lees el original y el español al mismo tiempo, dentro del mismo subtítulo. |
+| 🇫🇷 **Inglés o francés** | Detecta el idioma de los subtítulos: traduce del inglés, del francés (por ejemplo anime VOSTFR) o de otro idioma, siempre que el reproductor entregue los subtítulos como texto (no quemados en la imagen). |
 | ⚡ **Episodio traducido por adelantado** | Lee todas las frases del episodio y las traduce en lotes; el español aparece sin esperar. |
 | 🇲🇽 **Traducción que suena natural** | Corrige lo que el traductor automático deja raro en subtítulos (ver abajo). |
 | 🎞️ **Pista en español del video** | Si el reproductor trae subtítulos en español, puedes usarlos en vez de traducir. |
@@ -45,6 +46,10 @@ Usa el traductor gratuito de Google y después corrige lo típico de los subtít
 | Sit down! Sit the fuck down! | ¡Sentarse! ¡Siéntate, carajo! | ¡Siéntate! ¡Siéntate, carajo! |
 | Listen up. Do anything else messed up… | Escuche Si hacen cualquier otra cosa mal… | Escuche. Si hacen cualquier otra cosa mal… |
 | …and your name, okay? | …y tu nombre, ¿vale? | …y tu nombre, ¿de acuerdo? |
+| I thought rights needed to be clearly established / so nothing like that happens again. | … / así que no vuelve a pasar nada parecido. | … / para que no vuelva a pasar nada parecido. |
+| Mr. Park is waiting for you. | Sr. El parque te está esperando. | El señor Park te está esperando. |
+| THE GRIM REAPER | LA MADRE SEGADORA | LA PARCA |
+| Tu vas bien ? On y va ! | ¿Estás bien? ¡Aquí vamos ! | ¿Estás bien? ¡Aquí vamos! |
 
 - **Español latino:** vosotros → ustedes (también imperativos y pronombres) y palabras de España (coche, móvil, enfadado…).
 - **Nombres propios:** aprende los del episodio (mayúscula a media frase o con -kun, -chan, -san…) y los respeta.
@@ -87,7 +92,7 @@ Descarga la última versión en **[Releases](../../releases/latest)**.
 
 ## Cómo se usa
 
-1. Abre el episodio y activa los subtítulos en inglés del reproductor (botón CC).
+1. Abre el episodio y activa los subtítulos del reproductor (botón CC), en inglés o en francés.
 2. El español aparece solo, debajo.
 3. En el botón de la extensión: encender o apagar, elegir **Traducir** o **Pista del video**, tamaño y color.
 
@@ -121,6 +126,8 @@ npm run prueba:arreglos    # correcciones de traducción (Node)
 npm run prueba             # sitio de anime con Vidstack en Chromium
 npm run prueba:kisskh      # subtítulos nativos del <video>
 npm run prueba:firefox     # Firefox (Selenium)
+npm run prueba:ambos       # misma página local en Chromium y Firefox: oración partida + francés
+npm run prueba:frances     # francés -> español con el código real (Node)
 ```
 
 `pruebas/volcar.js` y `pruebas/traducir_todo.js` sacan todas las frases de un episodio y las traducen con el código

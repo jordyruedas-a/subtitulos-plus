@@ -6,7 +6,9 @@
     "prueba": "node pruebas/prueba.js",
     "prueba:firefox": "node pruebas/firefox.js",
     "prueba:arreglos": "node pruebas/t_arreglos.js",
-    "prueba:kisskh": "node pruebas/kisskh.js"
+    "prueba:kisskh": "node pruebas/kisskh.js",
+    "prueba:ambos": "node pruebas/ambos.js",
+    "prueba:frances": "node pruebas/medir.js pruebas/frances.json pruebas/frances_es.json"
   },
   "devDependencies": {
     "playwright": "^1.58.0",

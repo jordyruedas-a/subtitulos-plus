@@ -1,8 +1,8 @@
 {
   "manifest_version": 3,
   "name": "Subtítulos+ Español",
-  "version": "1.1.2",
-  "description": "Muestra debajo de los subtítulos en inglés su traducción al español (o la pista en español del video si existe).",
+  "version": "1.2.0",
+  "description": "Muestra debajo de los subtítulos (inglés, francés u otro idioma) su traducción al español, o la pista en español del video si existe.",
   "icons": {
     "16": "icons/16.png",
     "32": "icons/32.png",

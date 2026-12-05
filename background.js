@@ -48,11 +48,11 @@ async function traducirTextos(textos) {
 async function traducirGrupo(items, salida) {
   const crudas = await traducirTextos(items.map(i => i.texto));
   // Si el traductor juntó dos oraciones en una ("Listen up. Do anything..." -> "Escuche Si hacen..."),
-  // esa frase se traduce otra vez oración por oración.
+  // esa frase se traduce otra vez oración por oración (sin partir en abreviaturas: "Mr. Ryu").
   const rehacer = [];
   items.forEach((it, i) => {
     if (crudas[i] == null) return;
-    const piezas = it.texto.split(/(?<=[.!?…]["'»”)]?)\s+(?=["'¡¿«“(]?[A-Z])/);
+    const piezas = it.texto.split(/(?<!\b(?:Mr|Mrs|Ms|Dr|Sr|Jr|St|Prof|Mt|vs|M|Mme|Mlle)\.)(?<=[.!?…]["'»”)]?)\s+(?=["'¡¿«“(]?[A-ZÀ-Ý])/);
     if (piezas.length > 1 && A.oraciones(crudas[i]) < A.oraciones(it.texto)) rehacer.push({ i, piezas });
   });
   if (rehacer.length) {
@@ -65,9 +65,34 @@ async function traducirGrupo(items, salida) {
   }
   items.forEach((it, i) => {
     if (crudas[i] == null) return; // sin red: se volverá a pedir
-    const t = A.arreglar(it.clave, crudas[i], it.veces, nombres);
+    let t = A.arreglar(it.original || it.clave, crudas[i], it.veces, it.mayus ? A.nombresSeguros(nombres) : nombres);
+    if (it.mayus) t = t.toLocaleUpperCase("es");
+    if (it.partes) { // oración repartida en varios subtítulos: cada uno muestra su pedazo de la traducción completa
+      A.repartir(t, it.partes).forEach((pedazo, k) => { guardar(it.partes[k], pedazo); salida[it.partes[k]] = pedazo; });
+      return;
+    }
     guardar(it.clave, t); salida[it.clave] = t;
   });
+}
+
+/* Subtítulos que son una sola oración partida ("I thought rights needed to be established" + "so nothing like
+   that happens again."): traducidos por separado salen con el verbo mal conjugado o sin sentido. Se juntan
+   (máx. 3 seguidos) cuando el anterior no cierra la oración, y luego la traducción se reparte. */
+const CIERRA = /[.!?…"'»”)\]♪。！？]\s*$/;
+const esLetrero = t => /[A-Z]/.test(t) && t === t.toUpperCase() && /[A-Z]{3}/.test(t);
+function juntarOraciones(claves) {
+  const grupos = [];
+  for (let i = 0; i < claves.length; i++) {
+    const g = [claves[i]];
+    while (i + 1 < claves.length && g.length < 3) {
+      const ant = g[g.length - 1], sig = claves[i + 1];
+      if (!ant || !sig || CIERRA.test(ant) || esLetrero(ant) || esLetrero(sig) || /^[-–—]/.test(sig) || /^[-–—]/.test(ant)) break;
+      if ((g.join(" ") + " " + sig).length > 260) break;
+      g.push(sig); i++;
+    }
+    grupos.push(g);
+  }
+  return grupos;
 }
 
 async function traducirLista(lista) {
@@ -75,14 +100,25 @@ async function traducirLista(lista) {
   const pendientes = new Map();
   const claves = lista.map(A.limpiar);
   A.aprenderNombres(claves, nombres);
-  for (const clave of claves) {
-    if (!clave) continue;
-    if (cache.has(clave)) { salida[clave] = cache.get(clave); continue; }
-    if (pendientes.has(clave)) continue;
-    // Letreros sin letras (♪♪, números) no se traducen.
-    if (!/[A-Za-zÀ-ɏЀ-ӿ぀-ヿ一-鿿가-힯]/.test(clave)) { salida[clave] = ""; continue; }
-    const p = A.prepararTexto(clave);
-    pendientes.set(clave, { clave, texto: p.texto, veces: p.veces });
+  const letras = /[A-Za-zÀ-ɏЀ-ӿ぀-ヿ一-鿿가-힯]/;
+  for (const g of juntarOraciones(claves)) {
+    if (g.length > 1 && g.every(c => letras.test(c) && !cache.has(c))) {
+      const unida = g.join(" ");
+      if (!pendientes.has(unida)) pendientes.set(unida, { clave: unida, texto: A.prepararTexto(unida).texto, veces: 0, partes: g });
+      continue;
+    }
+    for (const clave of g) {
+      if (!clave) continue;
+      if (cache.has(clave)) { salida[clave] = cache.get(clave); continue; }
+      if (pendientes.has(clave)) continue;
+      // Letreros sin letras (♪♪, números) no se traducen.
+      if (!letras.test(clave)) { salida[clave] = ""; continue; }
+      const p = A.prepararTexto(clave);
+      const it = { clave, texto: p.texto, veces: p.veces };
+      // Letreros en MAYÚSCULAS: el traductor los entiende mejor en minúsculas ("THE GRIM REAPER" -> "La Parca").
+      if (esLetrero(clave)) { it.texto = A.minusculasLetrero(p.texto, nombres); it.mayus = true; it.original = it.texto; }
+      pendientes.set(clave, it);
+    }
   }
   let grupo = [], largo = 0;
   const grupos = [];
