@@ -23,6 +23,8 @@ function modoPagina() {
   document.documentElement.classList.toggle("pagina", matchMedia("(hover: none)").matches);
 }
 modoPagina();
+// Firefox para Android no puede leer la imagen del video: ahí no se muestra esta opción.
+if (/Android/i.test(navigator.userAgent)) $("bloqueq").hidden = true;
 
 function pintar() {
   $("app").classList.toggle("apagado", !conf.activo);

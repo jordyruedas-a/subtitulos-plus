@@ -306,10 +306,10 @@
     document.dispatchEvent(new CustomEvent("subes:config", { detail: JSON.stringify({ fuente: conf.fuente }) }));
   }
   try {
-    api.storage.sync.get(conf, c => { Object.assign(conf, c || {}); avisarMain(); refrescar(); });
+    api.storage.sync.get(conf, c => { Object.assign(conf, c || {}); avisarMain(); if (despierto) refrescar(); });
     api.storage.onChanged.addListener(cambios => {
       for (const k in cambios) conf[k] = cambios[k].newValue;
-      avisarMain(); refrescar();
+      avisarMain(); if (despierto) refrescar();
     });
   } catch (e) { }
 
@@ -320,10 +320,23 @@
     pendiente = true;
     requestAnimationFrame(() => { pendiente = false; refrescar(); });
   });
-  function iniciar() {
+  // Las páginas sin video (buscadores, redes, correo...) no se vigilan: solo se mira cada 2 s si
+  // apareció un <video>. Desde ese momento se observa la página y se revisa cada 400 ms
+  // (con la pista en español del video el texto cambia con el tiempo), pero no con la pestaña oculta.
+  const videos = document.getElementsByTagName("video"); // lista viva: mirarla no cuesta nada
+  let despierto = false;
+  function despertar() {
+    if (despierto || !videos.length) return despierto;
+    despierto = true;
     obs.observe(document.documentElement, { childList: true, subtree: true, characterData: true });
     refrescar();
-    setInterval(refrescar, 400); // con la pista en español del video el texto cambia con el tiempo
+    setInterval(() => { if (!document.hidden) refrescar(); }, 400);
+    return true;
+  }
+  function iniciar() {
+    if (despertar()) return;
+    const espera = setInterval(() => { if (despertar()) clearInterval(espera); }, 2000);
+    document.addEventListener("loadstart", despertar, true); // un video que empieza a cargar
   }
   if (document.documentElement) iniciar(); else document.addEventListener("DOMContentLoaded", iniciar);
 })();

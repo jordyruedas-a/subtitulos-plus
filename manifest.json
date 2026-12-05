@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Subtítulos+ Español",
-  "version": "1.3.0",
+  "version": "1.3.1",
   "description": "Muestra debajo de los subtítulos (inglés, francés u otro idioma) su traducción al español; también lee los subtítulos quemados en la imagen (anime-sama, voiranime).",
   "icons": {
     "16": "icons/16.png",
@@ -21,8 +21,6 @@
     "service_worker": "background.js",
     "scripts": [
       "arreglos.js",
-      "lib/tesseract.min.js",
-      "ocr.js",
       "background.js"
     ]
   },

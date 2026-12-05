@@ -6,6 +6,8 @@
 (() => {
   if (window.__subesQuemados) return;
   window.__subesQuemados = true;
+  // Firefox para Android no deja leer la imagen del video: ahí esta parte no arranca (ni gasta nada).
+  if (/Android/i.test(navigator.userAgent)) return;
   const api = globalThis.chrome || globalThis.browser;
   const A = globalThis.SubesArreglos;
   const limpiar = A ? A.limpiar : t => String(t || "").replace(/\s+/g, " ").trim();
@@ -53,14 +55,20 @@
   }
 
   /* ---------- Franja del subtítulo en blanco y negro ---------- */
-  const lienzo = document.createElement("canvas");
-  const g = lienzo.getContext("2d", { willReadFrequently: true });
-  const salida = document.createElement("canvas");
-  const gs = salida.getContext("2d");
+  // Los lienzos se crean la primera vez que hacen falta (casi ninguna página los necesita).
+  let lienzo = null, g = null, salida = null, gs = null;
+  function lienzos() {
+    if (lienzo) return;
+    lienzo = document.createElement("canvas");
+    g = lienzo.getContext("2d", { willReadFrequently: true });
+    salida = document.createElement("canvas");
+    gs = salida.getContext("2d");
+  }
   const ZONA = { x: 0.04, y: 0.68, w: 0.92, h: 0.30 }; // parte de abajo del cuadro
 
   // Devuelve null si no se pudo leer el cuadro, o {hay, firma, caja, k, sy} con la letra encontrada.
   function analizar(v) {
+    lienzos();
     const vw = v.videoWidth, vh = v.videoHeight;
     const k = Math.min(2, Math.max(0.45, 780 / vh)); // letra de ~35 px, el tamaño que mejor lee Tesseract
     const sx = vw * ZONA.x, sy = vh * ZONA.y, sw = vw * ZONA.w, sh = vh * ZONA.h;
@@ -191,6 +199,7 @@
 
   // Imagen para el lector: letra negra sobre blanco, recortada con margen.
   function imagenPara(an) {
+    lienzos();
     const { letra, W, caja } = an;
     const m = 14;
     const x0 = Math.max(0, caja.x0 - m), y0 = Math.max(0, caja.y0 - m);
@@ -247,9 +256,11 @@
     });
   }
 
+  const videos = document.getElementsByTagName("video"); // lista viva: mirarla no cuesta nada
   function paso() {
-    const v = conf.activo && conf.quemados !== "no" && document.querySelector("video") ? videoPrincipal() : null;
-    if (!v || !encendido()) { if (vid) { vid = null; ocultar(); } return; }
+    // Sin video, pestaña oculta o sitio sin subtítulos quemados: no se hace nada.
+    const v = !document.hidden && videos.length && encendido() ? videoPrincipal() : null;
+    if (!v) { if (vid) { vid = null; ocultar(); } return; }
     if (v !== vid) { vid = v; previa = leida = null; texto = ""; ocultar(); }
     if (sinLienzo.has(v)) return;
     if (v.paused || v.seeking || v.readyState < 2) { pintar(); return; }
@@ -316,5 +327,6 @@
     api.storage.onChanged.addListener(c => { for (const k in c) conf[k] = c[k].newValue; leida = null; pintar(); });
   } catch (e) { }
 
-  setInterval(paso, 330);
+  // 3 veces por segundo solo mientras hay un video que leer; si no, una mirada cada 1.5 s.
+  (function ciclo() { paso(); setTimeout(ciclo, vid && !vid.paused ? 330 : 1500); })();
 })();

@@ -22,8 +22,10 @@
   const enviados = new WeakMap();   // pista -> nº de frases enviadas
   let quiereEsp = false;
 
+  const reproductores = document.getElementsByTagName("media-player"); // lista viva: mirarla no cuesta nada
   function revisar() {
-    const players = document.querySelectorAll("media-player");
+    if (!reproductores.length || document.hidden) return; // casi todas las páginas no tienen <media-player>
+    const players = Array.from(reproductores);
     players.forEach((p, idx) => {
       const ts = pistas(p).filter(t => t.kind === "subtitles" || t.kind === "captions");
       // Pista que se está mostrando (normalmente inglés): mandar todas sus frases para traducir por adelantado.

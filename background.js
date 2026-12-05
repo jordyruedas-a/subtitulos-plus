@@ -7,13 +7,17 @@ const MAX_CACHE = 8000;
 const SEP = "\n";
 const nombres = new Set();        // nombres propios aprendidos de los subtítulos (Takemitchy, Mikey...)
 let idiomaFuente = "auto";        // idioma detectado en el último lote (para frases sueltas muy cortas)
+// Firefox para Android: solo inglés -> español (sin francés ni subtítulos quemados), para gastar lo mínimo.
+const ANDROID = typeof navigator !== "undefined" && /Android/i.test(navigator.userAgent);
 
 async function pedir(texto, sl) {
-  const url = "https://translate.googleapis.com/translate_a/single?client=gtx&sl=" + (sl || "auto") +
+  const url = "https://translate.googleapis.com/translate_a/single?client=gtx&sl=" + (!ANDROID && sl || "auto") +
     "&tl=es&dt=t&q=" + encodeURIComponent(texto);
   const r = await fetch(url);
   if (!r.ok) throw new Error("HTTP " + r.status);
   const j = await r.json();
+  // En Android solo se traduce del inglés: otro idioma se deja sin línea en español (renglones vacíos).
+  if (ANDROID && j[2] && j[2] !== "en") return { texto: texto.split(SEP).map(() => "").join(SEP), idioma: j[2] };
   return { texto: (j[0] || []).map(x => x[0]).join(""), idioma: j[2] };
 }
 
@@ -132,8 +136,10 @@ async function traducirLista(lista) {
 }
 
 /* ---------- Subtítulos quemados en la imagen (OCR) ---------- */
-// Firefox: el lector vive aquí mismo (background.scripts carga lib/tesseract.min.js y ocr.js).
-// Chrome: el service worker no puede, así que lo hace un documento oculto (offscreen.html).
+// Firefox: el lector vive aquí mismo; Tesseract (lib/tesseract.min.js y ocr.js) se carga la primera vez
+// que se lee un subtítulo quemado, no al abrir el navegador.
+// Chrome: el service worker no puede, así que lo hace un documento oculto (offscreen.html), también
+// creado solo cuando hace falta.
 let documentoOculto = null;
 function prepararOculto() {
   documentoOculto = documentoOculto || api.offscreen.createDocument({
@@ -143,8 +149,19 @@ function prepararOculto() {
   }).catch(e => { if (!/single offscreen/i.test(String(e && e.message))) { documentoOculto = null; throw e; } });
   return documentoOculto;
 }
+let lectorCargado = null;
+function cargarLector() {
+  lectorCargado = lectorCargado || ["lib/tesseract.min.js", "ocr.js"].reduce((p, src) => p.then(() => new Promise((ok, mal) => {
+    const e = document.createElement("script");
+    e.src = src; e.onload = ok; e.onerror = () => mal(new Error("no se pudo cargar " + src));
+    document.head.appendChild(e);
+  })), Promise.resolve());
+  lectorCargado.catch(() => { lectorCargado = null; });
+  return lectorCargado;
+}
 async function leerImagen(img, idioma) {
-  if (typeof SubesOCR !== "undefined") return SubesOCR.leer(img, idioma);
+  if (ANDROID) throw new Error("sin subtítulos quemados en Android");
+  if (!api.offscreen && typeof document !== "undefined") { await cargarLector(); return SubesOCR.leer(img, idioma); }
   await prepararOculto();
   const r = await api.runtime.sendMessage({ tipo: "ocr-oculto", img, idioma });
   if (!r || r.error) throw new Error(r ? r.error : "sin respuesta del lector");

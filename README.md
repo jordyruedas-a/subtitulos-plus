@@ -3,7 +3,7 @@
 </p>
 
 <p align="center">
-  <img alt="Versión" src="https://img.shields.io/badge/versión-1.3.0-ffcf40">
+  <img alt="Versión" src="https://img.shields.io/badge/versión-1.3.1-ffcf40">
   <img alt="Manifest V3" src="https://img.shields.io/badge/Manifest-V3-1c1c1f">
   <img alt="Chrome" src="https://img.shields.io/badge/Chrome%20·%20Edge%20·%20Brave-compatible-34a853">
   <img alt="Firefox" src="https://img.shields.io/badge/Firefox%20140%2B%20·%20Android%20142%2B-compatible-ff7139">
@@ -31,7 +31,8 @@ Funciona con anime, doramas y series en cualquier página que tenga subtítulos,
 | 🎞️ **Pista en español del video** | Si el reproductor trae subtítulos en español, puedes usarlos en vez de traducir. |
 | 🎨 **Color y tamaño** | 6 colores o uno propio, tamaño del 60 % al 130 %, con vista previa. |
 | 🔤 **Letra legible** | En subtítulos nativos del `<video>` dibuja inglés y español con letra gruesa y contorno, como los reproductores de anime. |
-| 📱 **Teléfono** | El menú se adapta a Firefox para Android. (La lectura de subtítulos quemados es solo para PC: Firefox para Android no deja leer la imagen del video.) |
+| 📱 **Teléfono** | El menú se adapta a Firefox para Android. En el teléfono solo traduce subtítulos en **inglés** y no lee subtítulos quemados (Firefox para Android no deja leer la imagen del video); así gasta lo mínimo de batería y datos. El francés y los subtítulos quemados son solo para PC. |
+| 🪶 **Ligera** | En páginas sin video no vigila nada (solo mira cada 2 s si apareció uno), se detiene con la pestaña oculta y el lector OCR se carga solo la primera vez que hace falta. |
 
 ### Traducción corregida
 
