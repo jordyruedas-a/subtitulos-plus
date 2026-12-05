@@ -20,6 +20,8 @@
   // Tartamudeo: "R-Right!", "Wh-Why", "I-I-I know" se traduce sin él y luego se le vuelve a poner en español.
   const TARTAMUDEO = /^([¡¿"'«(\[\-–—\s]*)((?:([A-Za-z]{1,3})-)+)(?=[A-Za-z])/;
   function prepararTexto(en) {
+    // Francés: espacio antes de ? ! : ; y dentro de « » ("Tu vas bien ?") -> sin espacio, para que el traductor lo lea normal.
+    en = String(en).replace(/\s+([?!:;»])/g, "$1").replace(/«\s+/g, "«");
     const m = en.match(TARTAMUDEO);
     if (m && m[3]) {
       const resto = en.slice(m[0].length);
@@ -262,12 +264,15 @@
     "December", "Christmas", "Mom", "Dad", "Mother", "Father", "Brother", "Sister", "Big", "Lord", "Master", "Captain",
     "Boss", "King", "Queen", "Prince", "Princess", "Lady", "Doctor", "Teacher", "Hell", "Heaven", "Earth", "America",
     "Squad", "Division", "Gang", "Team", "Class", "School", "High", "Middle", "Academy", "Demon", "Hunter", "Hero"]);
+  const APELLIDOS = new Set();
   function aprenderNombres(frases, nombres) {
     for (const f of frases) {
       for (const o of String(f).split(/(?<=[.!?…])\s+/)) {
         const toks = o.match(/[A-Za-z][A-Za-z']*(?:-[A-Za-z]+)*/g) || [];
         toks.forEach((tk, i) => {
           const base = tk.replace(HONOR, "").replace(/'s$/, "");
+          // Apellido coreano/chino antes de un nombre con guion ("Park Dae-seok", "Ryu Gwang-pil"): también es nombre.
+          if (/^[A-Z][a-z]{1,5}$/.test(base) && /^[A-Z][a-z]+-[a-z]+/.test(toks[i + 1] || "")) { nombres.add(base); APELLIDOS.add(base); return; }
           if (base.length < 3 || NO_NOMBRE.has(base) || !/^[A-Z][a-z]/.test(base)) return;
           if (HONOR.test(tk) || i > 0) nombres.add(base);
         });
@@ -284,6 +289,11 @@
   }
   function respetarNombres(en, es, nombres) {
     if (!nombres || !nombres.size) return es;
+    // "Park Dae-seok" -> "Parque Dae-seok": la palabra antes del nombre con guion es el apellido, tal cual.
+    for (const m of String(en).matchAll(/\b([A-Z][a-z]{1,5}) ([A-Z][a-z]+-[a-z]+)\b/g)) {
+      if (!nombres.has(m[1])) continue;
+      es = es.replace(new RegExp("[A-Za-zÁÉÍÓÚÜÑáéíóúüñ]+ (?=" + m[2] + "\\b)", "g"), m[1] + " ");
+    }
     const enToks = en.match(/[A-Za-z]+(?:-[A-Za-z]+)*/g) || [];
     for (const tk of enToks) {
       if (!nombres.has(tk.replace(HONOR, "")) || es.includes(tk)) continue;
@@ -343,13 +353,74 @@
     }
     // Tartamudeo: "R-Right!" -> "¡B-Bien!".
     if (veces > 0) t = t.replace(/^([¡¿"'«(\[\-–—\s]*)([A-Za-zÁÉÍÓÚÜÑáéíóúüñ])/, (m, a, l) => a + (l + "-").repeat(veces) + l);
-    return t.replace(/\s+/g, " ").trim();
+    return t.replace(/\s+([?!:;»])/g, "$1").replace(/\s+/g, " ").trim();
   }
 
   // Cuántas oraciones tiene un texto (para notar cuando el traductor junta dos en una).
-  const oraciones = t => (String(t).match(/[.!?…]+["'»”)]*(?=\s+\S)/g) || []).length;
+  const oraciones = t => (String(t).replace(/\b(?:Mr|Mrs|Ms|Dr|Sr|Sra|Jr|St|Prof|Mt|vs|M|Mme|Mlle)\./g, "X")
+    .match(/[.!?…]+["'»”)]*(?=\s+\S)/g) || []).length; // "Mr. Park" / "Sr. Park" no cuentan como fin de oración
 
-  const API = { limpiar, prepararTexto, aUstedes, signosApertura, arreglar, latino, puntoFinal, aprenderNombres, respetarNombres, oraciones, PALABRA_EXACTA };
+  /* Una oración que venía partida en varios subtítulos se traduce completa y aquí se reparte de vuelta:
+     cada pedazo en proporción a lo largo del original, cortando en un espacio y, si hay uno cerca,
+     después de una coma o de un signo (para que cada subtítulo se lea natural). */
+  const ENLACE = /^(en|de|del|a|al|que|el|la|los|las|lo|un|una|unos|unas|y|o|u|e|ni|por|para|con|sin|se|le|les|me|te|nos|su|sus|mi|mis|tu|tus|muy|tan|más|no|si|como|cuando|donde|entre|sobre|hasta|desde|hacia|qué|cómo|ya|es|son|fue|ha|he|han|hay|esta|este|ese|esa|aquel|cada|todo|toda)$/i;
+  const UNIDAD = /^(así|ya|para|lo|por lo|aun) que$/i;
+  const CONJ = /^(porque|para|pero|aunque|hasta|cuando|mientras|donde|si|y|o|que|como|incluso|ni|entonces|así|luego|después|antes)$/i;
+  const PREP = /^(en|de|del|a|al|con|por|sin|sobre|entre|desde|hacia)$/i;
+  function repartir(es, partesEn) {
+    const n = partesEn.length;
+    es = String(es || "").trim();
+    if (n < 2) return [es];
+    const pesos = partesEn.map(p => Math.max(1, String(p).length));
+    const total = pesos.reduce((a, b) => a + b, 0);
+    const espacios = [];
+    for (let i = 0; i < es.length; i++) if (es[i] === " ") espacios.push(i);
+    const cortes = [];
+    let acum = 0, desde = -1;
+    for (let k = 0; k < n - 1; k++) {
+      acum += pesos[k];
+      const meta = es.length * acum / total, margen = Math.max(8, es.length * 0.18);
+      let mejor = null, mejorPuntaje = Infinity;
+      for (const p of espacios) {
+        if (p <= desde || espacios.filter(q => q > p).length < n - 2 - k) continue;
+        let puntaje = Math.abs(p - meta);
+        if (puntaje > margen * 1.6) continue;
+        if (/[,;:.!?…]/.test(es[p - 1])) puntaje -= margen * 0.7; // mejor después de coma o signo
+        const antes = (es.slice(0, p).match(/(\S+)$/) || [])[1] || "", despues = (es.slice(p + 1).match(/^(\S+)/) || [])[1] || "";
+        const dos = (es.slice(0, p).match(/(\S+ \S+)$/) || [])[1] || "";
+        if (ENLACE.test(antes) && !UNIDAD.test(dos)) puntaje += margen * 0.9; // no dejar "…amigo en" / "uno de"
+        if (/^(así|ya|para|lo|aun|por)$/i.test(antes) && /^que$/i.test(despues)) puntaje += margen * 2; // no partir "así que"
+        const cerca = Math.abs(p - meta) <= margen * 0.8;           // las preferencias no deben descuadrar el reparto
+        if (cerca && CONJ.test(despues)) puntaje -= margen * 0.9;  // mejor "… / porque …", "… / para que …"
+        else if (cerca && PREP.test(despues)) puntaje -= margen * 0.5; // o "… / en quien …", "… / de ustedes …"
+        if (puntaje < mejorPuntaje) { mejorPuntaje = puntaje; mejor = p; }
+      }
+      if (mejor == null) mejor = espacios.find(p => p > desde && p >= meta) ?? espacios.filter(p => p > desde).pop();
+      if (mejor == null) break;
+      cortes.push(mejor); desde = mejor;
+    }
+    const piezas = [];
+    let ini = 0;
+    for (const c of cortes) { piezas.push(es.slice(ini, c).trim()); ini = c + 1; }
+    piezas.push(es.slice(ini).trim());
+    while (piezas.length < n) piezas.push("");
+    return piezas;
+  }
+
+  // "STUDENT NAME: PARK DAE-SEOK" -> "Student Name: Park Dae-seok" (los nombres conocidos conservan su forma).
+  function minusculasLetrero(t, nombres) {
+    // solo nombres "de persona" seguros: con guion (Dae-seok) o apellidos aprendidos junto a uno (Park)
+    const mapa = new Map([...(nombres || [])].filter(x => x.includes("-") || APELLIDOS.has(x)).map(x => [x.toLowerCase(), x]));
+    // Formato título ("Ministry Of Education"): en minúsculas Google quita acentos ("educacion").
+    return String(t).toLowerCase().replace(/[a-zà-ÿ]+(?:-[a-zà-ÿ]+)*/g, w => mapa.get(w) || (w.charAt(0).toUpperCase() + w.slice(1)));
+  }
+
+  // Nombres de persona seguros (con guion o apellido junto a uno): para letreros, donde una palabra con
+  // mayúscula como "Education" no es nombre.
+  const nombresSeguros = nombres => new Set([...(nombres || [])].filter(x => x.includes("-") || APELLIDOS.has(x)));
+
+  const API = { nombresSeguros, limpiar, prepararTexto, aUstedes, signosApertura, arreglar, latino, puntoFinal, aprenderNombres, respetarNombres,
+    oraciones, repartir, minusculasLetrero, PALABRA_EXACTA };
   raiz.SubesArreglos = API;
   if (typeof module !== "undefined" && module.exports) module.exports = API;
 })(typeof globalThis !== "undefined" ? globalThis : this);
