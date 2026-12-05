@@ -8,7 +8,10 @@
     "prueba:arreglos": "node pruebas/t_arreglos.js",
     "prueba:kisskh": "node pruebas/kisskh.js",
     "prueba:ambos": "node pruebas/ambos.js",
-    "prueba:frances": "node pruebas/medir.js pruebas/frances.json pruebas/frances_es.json"
+    "prueba:frances": "node pruebas/medir.js pruebas/frances.json pruebas/frances_es.json",
+    "prueba:anime-sama": "node pruebas/anime_sama.js",
+    "prueba:anime-sama-firefox": "node pruebas/anime_sama_ff.js",
+    "prueba:ocr": "node pruebas/ocr_banco.js"
   },
   "devDependencies": {
     "playwright": "^1.58.0",

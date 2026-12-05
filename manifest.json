@@ -1,8 +1,8 @@
 {
   "manifest_version": 3,
   "name": "Subtítulos+ Español",
-  "version": "1.2.0",
-  "description": "Muestra debajo de los subtítulos (inglés, francés u otro idioma) su traducción al español, o la pista en español del video si existe.",
+  "version": "1.3.0",
+  "description": "Muestra debajo de los subtítulos (inglés, francés u otro idioma) su traducción al español; también lee los subtítulos quemados en la imagen (anime-sama, voiranime).",
   "icons": {
     "16": "icons/16.png",
     "32": "icons/32.png",
@@ -11,7 +11,8 @@
     "128": "icons/128.png"
   },
   "permissions": [
-    "storage"
+    "storage",
+    "offscreen"
   ],
   "host_permissions": [
     "https://translate.googleapis.com/*"
@@ -20,6 +21,8 @@
     "service_worker": "background.js",
     "scripts": [
       "arreglos.js",
+      "lib/tesseract.min.js",
+      "ocr.js",
       "background.js"
     ]
   },
@@ -51,7 +54,8 @@
       ],
       "js": [
         "arreglos.js",
-        "content.js"
+        "content.js",
+        "quemados.js"
       ],
       "css": [
         "content.css"
@@ -74,5 +78,8 @@
     "gecko_android": {
       "strict_min_version": "142.0"
     }
+  },
+  "content_security_policy": {
+    "extension_pages": "script-src 'self' 'wasm-unsafe-eval'; object-src 'self'"
   }
 }

@@ -131,10 +131,60 @@ async function traducirLista(lista) {
   return salida;
 }
 
-api.runtime.onMessage.addListener((msg, _sender, responder) => {
-  if (msg && msg.tipo === "traducir") {
+/* ---------- Subtítulos quemados en la imagen (OCR) ---------- */
+// Firefox: el lector vive aquí mismo (background.scripts carga lib/tesseract.min.js y ocr.js).
+// Chrome: el service worker no puede, así que lo hace un documento oculto (offscreen.html).
+let documentoOculto = null;
+function prepararOculto() {
+  documentoOculto = documentoOculto || api.offscreen.createDocument({
+    url: "offscreen.html",
+    reasons: ["WORKERS"],
+    justification: "Leer subtítulos quemados en el video con Tesseract.js (WebAssembly) dentro de la extensión"
+  }).catch(e => { if (!/single offscreen/i.test(String(e && e.message))) { documentoOculto = null; throw e; } });
+  return documentoOculto;
+}
+async function leerImagen(img, idioma) {
+  if (typeof SubesOCR !== "undefined") return SubesOCR.leer(img, idioma);
+  await prepararOculto();
+  const r = await api.runtime.sendMessage({ tipo: "ocr-oculto", img, idioma });
+  if (!r || r.error) throw new Error(r ? r.error : "sin respuesta del lector");
+  return r;
+}
+
+// Sitio abierto en cada pestaña (el reproductor va en un iframe de otro dominio y no lo sabe).
+// Se guarda en storage.session para que sobreviva cuando Chrome duerme el service worker.
+const sitios = new Map();
+const sesion = api.storage && api.storage.session;
+async function sitioDe(tabId) {
+  if (sitios.has(tabId)) return sitios.get(tabId);
+  if (!sesion) return "";
+  const r = await sesion.get("t" + tabId);
+  return r["t" + tabId] || "";
+}
+
+api.runtime.onMessage.addListener((msg, sender, responder) => {
+  if (!msg) return false;
+  if (msg.tipo === "traducir") {
     traducirLista(msg.lista || []).then(responder, () => responder({}));
     return true;
   }
+  const tabId = sender.tab && sender.tab.id;
+  if (msg.tipo === "sitio" && tabId != null) {
+    sitios.set(tabId, msg.host || "");
+    if (sesion) sesion.set({ ["t" + tabId]: msg.host || "" }).catch(() => { });
+    return false;
+  }
+  if (msg.tipo === "sitio?" && tabId != null) {
+    sitioDe(tabId).then(h => responder({ host: h }), () => responder({ host: "" }));
+    return true;
+  }
+  if (msg.tipo === "ocr") {
+    leerImagen(msg.img, msg.idioma).then(responder, e => responder({ error: String(e && e.message || e) }));
+    return true;
+  }
   return false;
+});
+if (api.tabs && api.tabs.onRemoved) api.tabs.onRemoved.addListener(id => {
+  sitios.delete(id);
+  if (sesion) sesion.remove("t" + id).catch(() => { });
 });

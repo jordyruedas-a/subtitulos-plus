@@ -45,6 +45,20 @@
     </section>
 
     <section class="bloque">
+      <div class="etiqueta">Subtítulos quemados en la imagen</div>
+      <div class="segmentos tres" role="radiogroup" aria-label="Leer subtítulos quemados">
+        <button type="button" role="radio" data-quemados="auto">Automático</button>
+        <button type="button" role="radio" data-quemados="si">Siempre</button>
+        <button type="button" role="radio" data-quemados="no">No</button>
+      </div>
+      <div class="segmentos" role="radiogroup" aria-label="Idioma del subtítulo quemado">
+        <button type="button" role="radio" data-ocr="fra">Francés</button>
+        <button type="button" role="radio" data-ocr="eng">Inglés</button>
+      </div>
+      <p class="ayuda" id="ayudaq"></p>
+    </section>
+
+    <section class="bloque">
       <div class="fila">
         <span class="etiqueta">Tamaño</span>
         <output id="tamv" class="valor">90%</output>

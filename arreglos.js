@@ -322,6 +322,38 @@
   // Si la frase tiene varias oraciones y alguna es una expresión corta conocida ("Sit down! Sit the fuck down!"),
   // se reemplaza solo esa oración, siempre que el traductor haya dejado el mismo número de oraciones.
   const ORACION = /[^.!?…]+(?:[.!?…]+["'»”)]*|$)\s*/g;
+  // Francés (anime VOSTFR): frases cortas que Google traduce mal ("J'y vais !" -> "¡Me fui!").
+  Object.assign(PALABRA_EXACTA, {
+    "j'y vais!": "¡Allá voy!", "j'y vais.": "Allá voy.", "j'y vais...": "Allá voy...", "on y va!": "¡Vamos!",
+    "on y va.": "Vamos.", "allons-y!": "¡Vamos!", "c'est parti!": "¡Aquí vamos!", "vas-y!": "¡Adelante!",
+    "allez!": "¡Vamos!", "allez.": "Vamos.", "m'en fous!": "¡Me da igual!", "je m'en fous!": "¡Me da igual!",
+    "je m'en fiche!": "¡Me da igual!", "bon!": "¡Bueno!", "bon.": "Bueno.", "bon...": "Bueno...",
+    "quoi?": "¿Qué?", "quoi?!": "¡¿Qué?!", "hein?": "¿Eh?", "hein?!": "¡¿Eh?!", "ouais.": "Sí.", "ouais!": "¡Sí!",
+    "d'accord.": "De acuerdo.", "d'accord!": "¡De acuerdo!", "d'accord?": "¿De acuerdo?", "merci.": "Gracias.",
+    "merci!": "¡Gracias!", "pardon.": "Perdón.", "pardon!": "¡Perdón!", "désolé.": "Lo siento.", "désolé!": "¡Lo siento!",
+    "tais-toi!": "¡Cállate!", "la ferme!": "¡Cállate!", "attends!": "¡Espera!", "attends.": "Espera.",
+    "attendez!": "¡Esperen!", "au secours!": "¡Ayuda!", "à l'aide!": "¡Ayuda!", "dégage!": "¡Lárgate!",
+    "c'est pas vrai!": "¡No puede ser!", "pas question!": "¡Ni hablar!", "et alors?": "¿Y qué?", "zut!": "¡Rayos!",
+    "mince!": "¡Rayos!", "bravo!": "¡Bravo!", "génial!": "¡Genial!", "super!": "¡Genial!", "salut!": "¡Hola!",
+    "salut.": "Hola.", "tiens.": "Toma.", "tiens!": "¡Toma!", "voilà.": "Listo.", "voilà!": "¡Listo!",
+    "j'arrive!": "¡Ya voy!", "on s'en tape!": "¡Nos da igual!", "je m'en tape!": "¡Me da igual!",
+    "on s'en fout!": "¡Nos da igual!", "c'est bon!": "¡Ya está!", "c'est bon.": "Ya está.", "à plus.": "Nos vemos.", "à plus!": "¡Nos vemos!", "bien joué!": "¡Bien hecho!"
+  });
+  // Francés: pedazos que Google deja literales dentro de una frase más larga. [francés, español, arreglo]
+  const MODISMOS_FR = [
+    [/\b(?:vraie|sacrée) plaie\b/i, /\b(?:verdader[oa]|auténtic[oa]) (?:dolor|plaga|herida)\b/i, "verdadero fastidio"],
+    [/\bune plaie\b/i, /\bun dolor\b/i, "un fastidio"],
+    [/\bj'y vais\b/i, /\bme (?:fui|voy)\b/i, "allá voy"],
+    [/\babruti\b/i, /\bimbécil\b/i, "idiota"],
+    [/\bt'inquiète\b/i, /\bte preocupa\b/i, "no te preocupes"]
+  ];
+  function modismosFrances(en, es) {
+    for (const [fr, mal, bien] of MODISMOS_FR) {
+      if (fr.test(en)) es = es.replace(mal, m => /^[A-ZÁÉÍÓÚÑ]/.test(m) ? bien[0].toUpperCase() + bien.slice(1) : bien);
+    }
+    return es;
+  }
+
   function exactasPorOracion(en, es) {
     const oe = String(en).match(ORACION) || [], os = String(es).match(ORACION) || [];
     if (oe.length < 2 || oe.length !== os.length) return es;
@@ -336,7 +368,7 @@
   }
 
   function arreglar(en, es, veces, nombres) {
-    const exacta = PALABRA_EXACTA[String(en).trim().toLowerCase()];
+    const exacta = PALABRA_EXACTA[String(en).replace(/\s+([?!:;»])/g, "$1").trim().toLowerCase()];
     let t = exacta || String(es || "").trim();
     if (!t) return t;
     if (!exacta) {
@@ -344,6 +376,7 @@
       t = respetarNombres(en, t, nombres);
       t = signosApertura(t);
       t = exactasPorOracion(en, t);
+      t = modismosFrances(en, t);
       // "Hey!" / "Hey, Mikey" -> "Oye", no "Hola".
       if (/^\W*hey\b/i.test(en)) t = t.replace(/^([¡¿"'\s]*)(hola|ey|eh)\b/i, (m, a, b) => a + (b[0] === b[0].toUpperCase() ? "Oye" : "oye"));
       // Frase cortada ("in ten sec—"): que siga viéndose cortada.
