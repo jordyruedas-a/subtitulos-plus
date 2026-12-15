@@ -189,6 +189,7 @@
   const capas = new Map();             // video -> capa con los subtítulos
   const pistaDeCapa = new Map();       // video -> pista que se dibuja en la capa
   const pedidasPista = new WeakMap();  // pista -> nº de frases ya mandadas a traducir
+  const firmaPista = new WeakMap();    // pista -> estado con el que ya se recorrieron sus frases
 
   function usarCapa(v) {
     // Se usa en todos los navegadores: letra gruesa con contorno (más legible) y el color elegido.
@@ -267,13 +268,18 @@
           pedir(cues.map(c => originales.has(c) ? originales.get(c) : c.text));
         }
         const capa = usarCapa(v);
-        for (const c of cues) {
-          if (!originales.has(c)) originales.set(c, c.text);
-          const orig = originales.get(c);
-          const k = limpiar(orig);
-          let nuevo = orig;
-          if (!capa && conf.activo && conf.fuente === "traducir" && trad.has(k)) nuevo = orig + String.fromCharCode(10) + "<c.subes>" + esc(trad.get(k)) + "</c>";
-          if (c.text !== nuevo) { try { c.text = nuevo; } catch (e) { } }
+        // Recorrer todas las frases solo cuando algo cambió (frases nuevas, traducciones nuevas o ajustes).
+        const firma = cues.length + "|" + trad.size + "|" + conf.activo + "|" + conf.fuente + "|" + !!capa;
+        if (firmaPista.get(t) !== firma) {
+          firmaPista.set(t, firma);
+          for (const c of cues) {
+            if (!originales.has(c)) originales.set(c, c.text);
+            const orig = originales.get(c);
+            const k = limpiar(orig);
+            let nuevo = orig;
+            if (!capa && conf.activo && conf.fuente === "traducir" && trad.has(k)) nuevo = orig + String.fromCharCode(10) + "<c.subes>" + esc(trad.get(k)) + "</c>";
+            if (c.text !== nuevo) { try { c.text = nuevo; } catch (e) { } }
+          }
         }
         if (capa) {
           if (t.mode === "showing") { ocultadas.add(t); t.mode = "hidden"; }
@@ -314,11 +320,16 @@
   } catch (e) { }
 
   /* ---------- Observadores ---------- */
+  // Los cambios que hace la propia extensión (línea en español, capa) no cuentan; y aunque la página cambie
+  // sin parar (YouTube, chats en vivo) se revisa a lo más unas 8 veces por segundo, no en cada cuadro.
+  const PROPIO = ".subes-linea, .subes-capa";
+  const esPropio = n => { const e = n && (n.nodeType === 1 ? n : n.parentElement); return !!(e && e.closest(PROPIO)); };
   let pendiente = false;
-  const obs = new MutationObserver(() => {
+  const obs = new MutationObserver(cambios => {
     if (pendiente) return;
+    if (cambios.every(m => esPropio(m.target) || (m.addedNodes.length && [...m.addedNodes].every(esPropio)))) return;
     pendiente = true;
-    requestAnimationFrame(() => { pendiente = false; refrescar(); });
+    setTimeout(() => { pendiente = false; refrescar(); }, 120);
   });
   // Las páginas sin video (buscadores, redes, correo...) no se vigilan: solo se mira cada 2 s si
   // apareció un <video>. Desde ese momento se observa la página y se revisa cada 400 ms
@@ -330,7 +341,8 @@
     despierto = true;
     obs.observe(document.documentElement, { childList: true, subtree: true, characterData: true });
     refrescar();
-    setInterval(() => { if (!document.hidden) refrescar(); }, 400);
+    // Solo mientras algo se reproduce: en pausa el texto no cambia y el observador atiende lo demás.
+    setInterval(() => { if (!document.hidden && Array.prototype.some.call(videos, v => !v.paused)) refrescar(); }, 400);
     return true;
   }
   function iniciar() {
