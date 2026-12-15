@@ -3,7 +3,7 @@
 </p>
 
 <p align="center">
-  <img alt="Versión" src="https://img.shields.io/badge/versión-1.3.1-ffcf40">
+  <img alt="Versión" src="https://img.shields.io/badge/versión-1.3.2-ffcf40">
   <img alt="Manifest V3" src="https://img.shields.io/badge/Manifest-V3-1c1c1f">
   <img alt="Chrome" src="https://img.shields.io/badge/Chrome%20·%20Edge%20·%20Brave-compatible-34a853">
   <img alt="Firefox" src="https://img.shields.io/badge/Firefox%20140%2B%20·%20Android%20142%2B-compatible-ff7139">
@@ -119,6 +119,10 @@ página / iframe ──► main.js (página)      lee las pistas de Vidstack y m
 - En subtítulos nativos, Firefox no permite colorear parte de una frase (`::cue(.clase)`): la extensión oculta las
   frases nativas y las dibuja en una capa encima del video, con tu color y tamaño. Si el propio `<video>` entra en
   pantalla completa, vuelve a la forma nativa.
+- Consumo: en páginas sin video no se vigila nada (solo se mira cada 2 s si apareció uno). Con video, los cambios de la
+  página se revisan a lo más unas 8 veces por segundo y se ignoran los que hace la propia extensión; la revisión
+  periódica se detiene con el video en pausa, y las frases de una pista solo se recorren cuando llegan frases o
+  traducciones nuevas (v1.3.2).
 - Subtítulos quemados: unas 3 veces por segundo se mira la franja de abajo del video. Solo cuentan las manchas blancas
   rodeadas de contorno negro (nubes, paredes o ropa clara no lo tienen), y se descarta el fondo que se ve por el hueco
   de letras como "o". Cuando el subtítulo cambia y se queda quieto, esa franja en blanco y negro se lee con OCR.
