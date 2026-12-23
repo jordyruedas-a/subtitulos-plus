@@ -12,3 +12,4 @@ pruebas/frases.json
 pruebas/traducido*.txt
 pruebas/cuadros_*/
 pruebas/banco*.txt
+instalacion.log

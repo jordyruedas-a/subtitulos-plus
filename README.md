@@ -173,3 +173,41 @@ Con un Chromium propio: `CHROMIUM=/ruta/a/chrome npm run prueba`.
 ## Licencia
 
 [MIT](LICENSE).
+
+<!-- instalador -->
+## Instalación en una PC nueva (sin Claude ni nada previo)
+
+1. Descarga el repositorio (`Code` → `Download ZIP`, descomprime) o clónalo con `git clone`.
+2. Haz doble clic en **`Instalar.bat`**.
+3. Espera a que termine: prepara el entorno (Python/Node y librerías si hacen falta) y deja el proyecto listo para usarse.
+
+Si algo falla, el instalador copia solo un **diagnóstico** al portapapeles (versión, sistema y registro de la instalación, sin datos personales). Pégalo en el chat para que te ayuden. El registro completo queda en `instalacion.log`.
+
+Requisitos: Windows 10/11 con internet. Todo lo demás lo instala el propio `Instalar.bat` (usa `winget`).
+
+<!-- readme-completo -->
+
+## Requisitos
+
+- Windows 10 u 11 con conexión a internet (para la primera instalación).
+- Chrome, Edge, Brave u Opera (o Firefox) para cargar la extensión.
+
+## Cómo funciona (diagrama)
+
+```mermaid
+flowchart LR
+  A[Reproductor] --> B[content.js detecta subtitulos]
+  B --> C[background.js traduce]
+  C --> D[Subtitulo en espanol]
+  E[offscreen.js OCR] --> B
+```
+
+## Solución de problemas
+
+- Si `Instalar.bat` falla, pega en el chat el diagnóstico que quedó en el portapapeles (o abre `instalacion.log`).
+- Vuelve a ejecutar `Instalar.bat`: es seguro repetirlo, no duplica nada.
+- Si no aparece el español, revisa que el sitio esté en la lista de reproductores reconocidos.
+
+## Diagnóstico
+
+El instalador guarda un registro en `instalacion.log` (versión de Windows, pasos y errores) y, si algo falla, lo copia al portapapeles listo para pegar. No incluye contraseñas ni datos personales.
